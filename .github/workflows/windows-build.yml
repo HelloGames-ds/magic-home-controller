@@ -82,9 +82,9 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      # Нужен именно здесь: `gh release create --generate-notes` собирает
-      # заметки из истории git, а без checkout репозитория падал с
-      # "failed to run git: not a git repository".
+      # Нужен именно здесь: `gh release create` читает аннотацию тега из
+      # локального репозитория, а без checkout падал с "failed to run git:
+      # not a git repository".
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -112,7 +112,10 @@ jobs:
           $version = $tag -replace '^v', ''
           $assets = @(Get-ChildItem installer-output/*.exe | ForEach-Object { $_.FullName })
           if ($assets.Count -eq 0) { throw "No installer assets found" }
-          gh release create $tag @assets --generate-notes --title "Magic Home Controller $version"
+          # Заметки берём из аннотации тега: --generate-notes добавляет
+          # раздел "New Contributors", где владелец репозитория попадает в
+          # новые контрибьюторы собственного проекта.
+          gh release create $tag @assets --notes-from-tag --title "Magic Home Controller $version"
 
       - name: Show verification summary
         if: always()

@@ -14,6 +14,7 @@
 
 ## Возможности
 
+- Нативное приложение на Qt 6 для Windows и Linux (установщик/portable для Windows, tar.gz для Linux)
 - Поиск устройств по Wi-Fi (UDP) и управление по TCP (протокол Magic Home, порт 5577) с автопереподключением
 - HSV-колесо, яркость, плавные переходы и редактируемая палитра из двух–четырёх цветов
 - Ambilight: захват экрана с выбором монитора, области и бэкенда (WGC, DXGI, GDI) с автопереключением
@@ -99,6 +100,29 @@
 
 Установщик (~38 МБ) включает библиотеки Qt и MSVC Runtime — ничего устанавливать отдельно не нужно. По умолчанию программа ставится в `C:\Program Files\Magic Home Controller`.
 
+### Linux
+
+1. Скачайте `Magic-Home-Controller-<версия>-linux-x64.tar.gz` со страницы [**Releases**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest).
+2. Распакуйте в любой каталог:
+   ```bash
+   mkdir magic-home-controller && tar -xzf Magic-Home-Controller-<версия>-linux-x64.tar.gz -C magic-home-controller
+   ```
+3. Доустановите системные библиотеки (Debian/Ubuntu):
+   ```bash
+   sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
+     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
+     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+   ```
+4. Запустите `./Magic-Home-Controller`.
+
+В Linux-сборку уже входят библиотеки и плагины Qt; перечисленные пакеты — системные библиотеки X11/XCB, OpenGL, fontconfig и D-Bus. Для значка в трее нужна поддержка StatusNotifier/AppIndicator (например, `gnome-shell-extension-appindicator` в GNOME или поддержка `libappindicator` в KDE/XFCE).
+
+Ограничения Linux-версии:
+
+- Бэкенды Ambilight DXGI, WGC и GDI работают только в Windows. В Linux Ambilight использует захват экрана средствами Qt (`QScreen::grabWindow`): он работает в X11/XWayland; в чистом Wayland композитор может запретить захват экрана.
+- Автозапуск через реестр Windows недоступен — добавьте бинарник в автозапуск окружения рабочего стола вручную.
+- Установщик, crash-дампы и Windows-пути к настройкам неприменимы; настройки и журнал лежат в `~/.local/share/Magic Home Controller` (или `$XDG_DATA_HOME/Magic Home Controller`).
+
 ---
 
 ## Первое подключение
@@ -113,6 +137,8 @@
 ---
 
 ## Сборка из исходного кода
+
+### Windows
 
 Необходимые инструменты (для Windows, MSVC x64, C++17):
 
@@ -140,18 +166,60 @@ build-installer.cmd
 Готовый установщик:
 
 ```text
-installer-output\Magic-Home-Controller-Setup-1.0-x64.exe
+installer-output\Magic-Home-Controller-Setup-<версия>-x64.exe
 ```
+
+### Linux
+
+Необходимые инструменты (C++17):
+
+- CMake 3.21+ и Ninja
+- Компилятор с поддержкой C++17 (GCC 11+ или Clang 14+)
+- Qt 6.8 или новее с модулями Widgets и Network (официальный Qt Online Installer, `aqtinstall` или дистрибутив с `qt6-base-dev` версии 6.8+)
+- Заголовки XCB/OpenGL
+
+Установите Qt 6.8+ (например, через `aqtinstall`: `pip install aqtinstall && aqt install-qt linux desktop 6.8.3 linux_gcc_64 -m qtbase`) и системные пакеты для сборки:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential cmake ninja-build \
+  libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor-dev \
+  libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-render-util0-dev \
+  libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev \
+  libxcb-randr0-dev libxcb-render0-dev libxcb-shm0-dev libxcb-sync1-dev \
+  libfontconfig1-dev libdbus-1-dev
+
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
+cmake --build build --parallel
+cmake --install build --prefix "$PWD/package"
+./package/Magic-Home-Controller
+```
+
+`cmake --install` запускает скрипт развёртывания Qt (`qt_generate_deploy_app_script`), поэтому в `package/` окажется бинарник вместе с библиотеками и плагинами Qt. Сборка архива для релиза:
+
+```bash
+tar -C package -czf Magic-Home-Controller-1.2.4-linux-x64.tar.gz .
+```
+
+Workflow GitHub Actions (`.github/workflows/linux-build.yml`) делает то же самое на `ubuntu-24.04` с Qt 6.8.3: собирает, проверяет запуск в `QT_QPA_PLATFORM=offscreen`, добавляет provenance-attestation к архиву и прикрепляет его к GitHub-релизу при пуше тега `v*`.
 
 ---
 
 ## Настройки и журнал
 
-Приложение хранит настройки и журнал в папке `%APPDATA%\Magic Home Controller` (у текущего пользователя, а не в каталоге установки):
+Настройки и журналы хранятся отдельно для каждого пользователя:
+
+- Windows: `%APPDATA%\Magic Home Controller`
+- Linux: `$XDG_DATA_HOME/Magic Home Controller` (по умолчанию `~/.local/share/Magic Home Controller`)
+
+Файлы:
 
 - `config.ini` — настройки
 - `last.log` — диагностический журнал
-- `crash.log` — отчёты о падениях со стеком вызовов (создаётся только при падении)
+- `crash.log` — отчёты о падениях со стеком вызовов (только Windows, создаётся только при падении)
+
+Они не хранятся в каталоге установки.
 
 ---
 
