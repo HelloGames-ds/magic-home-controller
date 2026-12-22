@@ -17,10 +17,10 @@ pkgbase = magic-home-controller
 	depends = dbus
 	makedepends = cmake
 	makedepends = ninja
-	source = magic-home-controller-1.2.4.tar.gz::https://github.com/HelloGames-ds/magic-home-controller/archive/refs/tags/v1.2.4.tar.gz
+	source = magic-home-controller-1.2.4.tar.gz::https://github.com/HelloGames-ds/magic-home-controller/archive/b0edd92c6d53c03e6c5d70237aa277400cf7fe7d.tar.gz
 	source = magic-home-controller.desktop
 	source = magic-home-controller.png
-	sha256sums = 4d8c44e76d49edb98a3586e51e1a42f54fb0058c2563fe276728a2590f2813b9
+	sha256sums = 1520aa91c0a9700cc20a7c6b771aa56c449a36541a2f620e3c16e4c8c9529ca6
 	sha256sums = da4ab0c7cf68e65cfe43db50e3d0a502432c59e821b32d6a90ea0f52638483ef
 	sha256sums = e84bf9915d41a62acacf2a32d30237e896bd96c492d219fda85642069b14cbae
 

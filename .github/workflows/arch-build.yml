@@ -23,6 +23,14 @@ jobs:
       # сам бинарник, .desktop и иконка (без бандла Qt из tar.gz).
       - name: Build package in Arch Linux container
         run: |
+          PKGVER="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          COMMIT="$(sed -n 's/^_commit=//p' packaging/arch/PKGBUILD)"
+          # Собираем пакет из текущего checkout, а не из архива коммита в
+          # PKGBUILD: так CI проверяет именно этот коммит/PR.
+          git archive --format=tar.gz \
+            --prefix="magic-home-controller-$COMMIT/" \
+            -o "packaging/arch/magic-home-controller-$PKGVER.tar.gz" HEAD
+
           docker run --rm \
             -v "$PWD:/workspace" \
             -w /workspace \
@@ -34,14 +42,19 @@ jobs:
                 xcb-util-keysyms xcb-util-renderutil xcb-util-wm fontconfig dbus
               useradd -m builder
               cp -r /workspace/packaging/arch /home/builder/pkg
+              cd /home/builder/pkg
+              PKGVER="$(sed -n "s/^pkgver=//p" PKGBUILD)"
+              # Подменяем источник на локальный архив текущего checkout.
+              printf "\nsource=(\"magic-home-controller-%s.tar.gz\" \"magic-home-controller.desktop\" \"magic-home-controller.png\")\n" "$PKGVER" >> PKGBUILD
               chown -R builder:builder /home/builder/pkg
-              su builder -c "cd /home/builder/pkg && makepkg --noconfirm"
+              su builder -c "cd /home/builder/pkg && makepkg --noconfirm --skipchecksums"
               mkdir -p /workspace/dist-arch
               cp /home/builder/pkg/magic-home-controller-*.pkg.tar.zst /workspace/dist-arch/
               ls -lh /workspace/dist-arch
               bsdtar -tvf /workspace/dist-arch/*.pkg.tar.zst
               pacman -Qip /workspace/dist-arch/*.pkg.tar.zst
               chown -R "$HOST_UID:$HOST_GID" /workspace/dist-arch
+              rm -f /workspace/packaging/arch/magic-home-controller-*.tar.gz
             '
 
       - name: Show checksums
