@@ -3,6 +3,7 @@
 #include "protocol.h"
 
 #include <QDateTime>
+#include <QNetworkProxy>
 #include <QTcpSocket>
 
 namespace elkbledom {
@@ -250,6 +251,8 @@ void WifiWorker::connectToDevice()
     Q_EMIT statusChanged(tr("Connecting to %1:%2…").arg(hostAddress_.toString()).arg(protocol::Port));
 
     socket_ = new QTcpSocket(this);
+    // Соединение с LED-контроллером всегда прямое, в обход системного прокси.
+    socket_->setProxy(QNetworkProxy::NoProxy);
     socket_->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     connect(socket_, &QTcpSocket::connected, this, &WifiWorker::onConnected);
     connect(socket_, &QTcpSocket::disconnected, this, &WifiWorker::onDisconnected);

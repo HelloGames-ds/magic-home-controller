@@ -22,6 +22,13 @@
 namespace elkbledom {
 namespace {
 constexpr int kClipDelta = 60;
+#ifdef Q_OS_WIN
+// GDI-захват (BitBlt с экранного DC) — тяжёлый фолбэк: не чаще 5 раз в секунду,
+// пока аппаратный бэкенд недоступен. Обычно же работает DXGI/WGC.
+constexpr qint64 kGdiFallbackIntervalMs = 200;
+constexpr qint64 kHwRetryMs = 3000;
+constexpr qint64 kHwRetrySlowMs = 15000;
+#endif
 
 #ifdef Q_OS_WIN
 // Физический прямоугольник монитора в координатах виртуального рабочего стола.
@@ -275,13 +282,15 @@ void AmbiLight::selectScreen()
     // источник будет держать DXGI-дупликатор / WGC-сессию.
     if (screen_ && isRunning() && captureMode_ != CaptureMode::Gdi) {
         const QRect phys = physicalScreenRect(screen_);
-        AppLog::logline(QStringLiteral("Захват: экран %1 (%2), физический прямоугольник %3x%4 @ %5,%6")
-                            .arg(screenIndex_)
-                            .arg(screen_->name())
-                            .arg(phys.width())
-                            .arg(phys.height())
-                            .arg(phys.x())
-                            .arg(phys.y()));
+        if (hwRetryCount_ <= 1) {
+            AppLog::logline(QStringLiteral("Захват: экран %1 (%2), физический прямоугольник %3x%4 @ %5,%6")
+                                .arg(screenIndex_)
+                                .arg(screen_->name())
+                                .arg(phys.width())
+                                .arg(phys.height())
+                                .arg(phys.x())
+                                .arg(phys.y()));
+        }
         if (captureMode_ == CaptureMode::Wgc) {
             auto backend = std::make_unique<WgcCapture>();
             if (backend->start(screenIndex_, phys)) {
@@ -293,7 +302,16 @@ void AmbiLight::selectScreen()
                 backend_ = std::move(backend);
             }
         }
-        // Если инициализация не удалась — backend_ пуст, остаёмся на GDI.
+        // Если инициализация не удалась — backend_ пуст, capture() повторит
+        // попытку позже (экран блокировки/UAC/exclusive fullscreen временны).
+        if (backend_ && backend_->active()) {
+            if (hwRetryCount_ > 0) {
+                AppLog::logline(QStringLiteral("Аппаратный захват восстановлен (%1)")
+                                    .arg(backend_->name()));
+            }
+            hwRetry_.invalidate();
+            hwRetryCount_ = 0;
+        }
     }
 #endif
 }
@@ -321,6 +339,9 @@ void AmbiLight::start()
     zoneRasterSize_ = {};
 #ifdef Q_OS_WIN
     hwStill_.invalidate();
+    hwRetry_.invalidate();
+    hwRetryCount_ = 0;
+    gdiThrottle_.invalidate();
 #endif
     timer_->start();
 }
@@ -339,25 +360,40 @@ QVector<QColor> AmbiLight::sampleGdi(const QVector<QRect>& rects) const
 {
     QVector<QColor> samples;
     samples.reserve(rects.size());
-    // Снимаем каждую область отдельно: вместо BitBlt всего экрана несколько
-    // маленьких захватов заметно снижают нагрузку и уменьшают подёргивание
-    // аппаратного курсора.
+    if (rects.isEmpty() || !screen_) return samples;
+
+    // Один общий снимок объединённого прямоугольника вместо grabWindow на
+    // каждую область: 15 отдельных BitBlt на 20 Гц сильно дёргали DWM.
+    QRect united;
     for (const QRect& rect : rects) {
-        const QPixmap shot = screen_->grabWindow(
-            0, rect.x(), rect.y(), rect.width(), rect.height());
-        if (shot.isNull()) continue;
-        const QImage image = shot.toImage();
-        if (image.width() < 1 || image.height() < 1) continue;
+        if (!rect.isEmpty()) united = united.isNull() ? rect : united.united(rect);
+    }
+    if (united.isEmpty()) return samples;
+
+    const QPixmap shot = screen_->grabWindow(0, united.x(), united.y(),
+                                             united.width(), united.height());
+    if (shot.isNull()) return samples;
+    const QImage image = shot.toImage();
+    if (image.width() < 1 || image.height() < 1) return samples;
+    const double scaleX = double(image.width()) / double(united.width());
+    const double scaleY = double(image.height()) / double(united.height());
+
+    for (const QRect& rect : rects) {
+        if (rect.isEmpty()) continue;
+        const int x0 = qBound(0, qRound((rect.x() - united.x()) * scaleX), image.width() - 1);
+        const int y0 = qBound(0, qRound((rect.y() - united.y()) * scaleY), image.height() - 1);
+        const int x1 = qBound(x0 + 1, qRound((rect.x() + rect.width() - united.x()) * scaleX), image.width());
+        const int y1 = qBound(y0 + 1, qRound((rect.y() + rect.height() - united.y()) * scaleY), image.height());
+        const int w = x1 - x0;
+        const int h = y1 - y0;
         qint64 red = 0, green = 0, blue = 0;
         int count = 0;
         for (int iy = 1; iy <= 3; ++iy) {
+            const int y = qBound(0, y0 + h * iy / 4, image.height() - 1);
             for (int ix = 1; ix <= 3; ++ix) {
-                const int x = image.width() * ix / 4;
-                const int y = image.height() * iy / 4;
-                const QColor pixel = image.pixelColor(
-                    std::clamp(x, 0, image.width() - 1),
-                    std::clamp(y, 0, image.height() - 1));
-                red += pixel.red(); green += pixel.green(); blue += pixel.blue();
+                const int x = qBound(0, x0 + w * ix / 4, image.width() - 1);
+                const QRgb pixel = image.pixel(x, y);
+                red += qRed(pixel); green += qGreen(pixel); blue += qBlue(pixel);
                 ++count;
             }
         }
@@ -682,12 +718,17 @@ void AmbiLight::capture()
     if (!screen_) selectScreen();
     if (!screen_) return;
 #ifdef Q_OS_WIN
-    if (backend_ && !backend_->active()
-        && (!hwRetry_.isValid() || hwRetry_.elapsed() >= 3000)) {
-        // После выхода из exclusive-fullscreen игры пробуем вернуть
-        // аппаратный захват.
-        hwRetry_.restart();
-        selectScreen();
+    // Повторяем создание аппаратного бэкенда и когда backend_ ещё не создан
+    // (DuplicateOutput не удался на старте), и когда он отключился после
+    // серии ACCESS_LOST. Раньше при пустом backend_ повтора не было вовсе —
+    // приложение навсегда застревало на тяжёлом GDI-захвате.
+    if (captureMode_ != CaptureMode::Gdi && (!backend_ || !backend_->active())) {
+        const qint64 retryMs = hwRetryCount_ < 10 ? kHwRetryMs : kHwRetrySlowMs;
+        if (!hwRetry_.isValid() || hwRetry_.elapsed() >= retryMs) {
+            hwRetry_.restart();
+            ++hwRetryCount_;
+            selectScreen();
+        }
     }
 #endif
     const QSize size = screen_->geometry().size();
@@ -716,6 +757,10 @@ void AmbiLight::capture()
         } else
 #endif
         {
+            if (gdiThrottle_.isValid() && gdiThrottle_.elapsed() < kGdiFallbackIntervalMs) {
+                return;
+            }
+            gdiThrottle_.restart();
             raw = combineZones(sampleZonesGdi(zoneRasters_));
         }
     } else {
@@ -737,6 +782,10 @@ void AmbiLight::capture()
         } else
 #endif
         {
+            if (gdiThrottle_.isValid() && gdiThrottle_.elapsed() < kGdiFallbackIntervalMs) {
+                return;
+            }
+            gdiThrottle_.restart();
             samples = sampleGdi(rects);
         }
         if (samples.isEmpty()) return;

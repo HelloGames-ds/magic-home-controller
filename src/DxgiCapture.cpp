@@ -30,6 +30,8 @@ struct DxgiCapture::Impl
     DXGI_MAPPED_RECT mapped{};
     bool mappedValid = false;
     int lostCount = 0;
+    HRESULT lastInitHr = S_OK;
+    quint64 initFailures = 0;
 
     int screenIndex = -1;
     QRect screenRect;
@@ -170,10 +172,26 @@ bool DxgiCapture::start(int screenIndex, const QRect& physScreenRect)
     hr = output1->DuplicateOutput(impl_->device.Get(), &impl_->duplication);
     if (FAILED(hr)) {
         impl_->duplication.Reset();
-        AppLog::logline(QStringLiteral("DXGI: DuplicateOutput не удался (0x%1) — задействован GDI-захват")
-                            .arg(QString::number(unsigned(hr), 16)));
+        // E_ACCESSDENIED (0x80070005) — обычное дело на экране блокировки,
+        // UAC-запросе или в защищённом контенте. Это временно, поэтому не
+        // считаем это фатальным: вызывающая сторона повторит создание
+        // дупликатора и вернётся к DXGI, как только доступ появится. Лог не
+        // спамим одинаковыми сообщениями на каждой попытке.
+        const HRESULT prev = impl_->lastInitHr;
+        const quint64 attempt = ++impl_->initFailures;
+        impl_->lastInitHr = hr;
+        if (attempt == 1 || hr != prev || attempt % 20 == 0) {
+            const bool accessDenied = hr == static_cast<HRESULT>(0x80070005L);
+            AppLog::logline(accessDenied
+                ? QStringLiteral("DXGI: DuplicateOutput недоступен (0x%1, экран заблокирован/UAC) — временно GDI, повторяем попытки (№%2)")
+                      .arg(QString::number(unsigned(hr), 16)).arg(attempt)
+                : QStringLiteral("DXGI: DuplicateOutput не удался (0x%1) — временно GDI, повторяем попытки (№%2)")
+                      .arg(QString::number(unsigned(hr), 16)).arg(attempt));
+        }
         return false;
     }
+    impl_->lastInitHr = S_OK;
+    impl_->initFailures = 0;
     impl_->duplication->GetDesc(&impl_->desc);
 
     if (!isSupportedFormat(impl_->desc.ModeDesc.Format)) {
