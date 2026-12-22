@@ -14,6 +14,7 @@
 
 ## Features
 
+- Native Qt 6 desktop app for Windows and Linux (Windows installer/portable build, Linux tarball)
 - Wi-Fi device discovery (UDP) and control over TCP (Magic Home protocol, port 5577) with automatic reconnection
 - HSV color wheel, brightness, smooth transitions, and editable palettes of two to four colors
 - Ambilight screen capture with monitor, region, and capture-backend selection (WGC, DXGI, GDI with automatic switching)
@@ -98,6 +99,29 @@ so they survive a restart.
 
 The installer (~38 MB) includes the Qt libraries and MSVC Runtime, so nothing needs to be installed separately. The default directory is `C:\Program Files\Magic Home Controller`.
 
+### Linux
+
+1. Download `Magic-Home-Controller-<version>-linux-x64.tar.gz` from the [**Releases**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest) page.
+2. Extract it to any directory:
+   ```bash
+   mkdir magic-home-controller && tar -xzf Magic-Home-Controller-<version>-linux-x64.tar.gz -C magic-home-controller
+   ```
+3. Install the runtime libraries (Debian/Ubuntu):
+   ```bash
+   sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
+     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
+     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+   ```
+4. Run `./Magic-Home-Controller`.
+
+The Linux bundle ships Qt libraries and plugins; the system packages above are the X11/XCB, OpenGL, fontconfig, and D-Bus libraries they rely on. A system tray requires a StatusNotifier/AppIndicator host (for example `gnome-shell-extension-appindicator` on GNOME or `libappindicator` support in KDE/XFCE).
+
+Linux limitations:
+
+- Ambilight backends DXGI, WGC, and GDI are Windows-only. On Linux Ambilight uses Qt screen capture (`QScreen::grabWindow`): it works on X11/XWayland; on pure Wayland the compositor may deny screen capture.
+- Windows startup (registry `Run` key) is not available; add the binary to your desktop environment's autostart instead.
+- The installer, crash minidumps, and portable Windows paths do not apply; settings and logs live in `~/.local/share/Magic Home Controller` (or `$XDG_DATA_HOME/Magic Home Controller`).
+
 ---
 
 ## First connection
@@ -115,6 +139,8 @@ The application automatically reconnects after a temporary connection loss and r
 ---
 
 ## Building from source
+
+### Windows
 
 Required tools for Windows (MSVC x64, C++17):
 
@@ -141,15 +167,55 @@ build-installer.cmd 1.2
 
 The installer is written to `installer-output\Magic-Home-Controller-Setup-<version>-x64.exe`.
 
+### Linux
+
+Required tools (C++17):
+
+- CMake 3.21+ and Ninja
+- A C++17 compiler (GCC 11+ or Clang 14+)
+- Qt 6.8 or newer with the Widgets and Network modules (official Qt Online Installer, `aqtinstall`, or a distribution whose `qt6-base-dev` is 6.8+)
+- XCB/OpenGL development headers
+
+Install Qt 6.8+ (for example with `aqtinstall`: `pip install aqtinstall && aqt install-qt linux desktop 6.8.3 linux_gcc_64 -m qtbase`) and the system development packages:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential cmake ninja-build \
+  libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor-dev \
+  libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-render-util0-dev \
+  libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev \
+  libxcb-randr0-dev libxcb-render0-dev libxcb-shm0-dev libxcb-sync1-dev \
+  libfontconfig1-dev libdbus-1-dev
+
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
+cmake --build build --parallel
+cmake --install build --prefix "$PWD/package"
+./package/Magic-Home-Controller
+```
+
+`cmake --install` runs Qt's deployment script (`qt_generate_deploy_app_script`), so `package/` contains the binary together with the Qt libraries and plugins. To build a release tarball:
+
+```bash
+tar -C package -czf Magic-Home-Controller-1.2.4-linux-x64.tar.gz .
+```
+
+The repository's GitHub Actions workflow (`.github/workflows/linux-build.yml`) does the same on `ubuntu-24.04` with Qt 6.8.3: builds, smoke-tests under `QT_QPA_PLATFORM=offscreen`, attaches build provenance to the tarball, and uploads it to the GitHub release on `v*` tags.
+
 ---
 
 ## Settings and logs
 
-Settings and logs are stored in `%APPDATA%\Magic Home Controller`:
+Settings and logs are stored per user:
+
+- Windows: `%APPDATA%\Magic Home Controller`
+- Linux: `$XDG_DATA_HOME/Magic Home Controller` (default `~/.local/share/Magic Home Controller`)
+
+Files:
 
 - `config.ini` — settings
 - `last.log` — diagnostic log
-- `crash.log` — crash reports with a symbolised call stack (written only when the application crashes)
+- `crash.log` — crash reports with a symbolised call stack (Windows only, written only when the application crashes)
 
 These are per-user and not stored in the installation directory.
 

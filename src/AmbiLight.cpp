@@ -22,10 +22,10 @@
 namespace elkbledom {
 namespace {
 constexpr int kClipDelta = 60;
-#ifdef Q_OS_WIN
-// GDI-захват (BitBlt с экранного DC) — тяжёлый фолбэк: не чаще 5 раз в секунду,
-// пока аппаратный бэкенд недоступен. Обычно же работает DXGI/WGC.
+// GDI/Qt-фолбэк захвата экрана (BitBlt / grabWindow) тяжёлый: не чаще 5 раз
+// в секунду, пока аппаратный бэкенд недоступен.
 constexpr qint64 kGdiFallbackIntervalMs = 200;
+#ifdef Q_OS_WIN
 constexpr qint64 kHwRetryMs = 3000;
 constexpr qint64 kHwRetrySlowMs = 15000;
 #endif
@@ -341,8 +341,8 @@ void AmbiLight::start()
     hwStill_.invalidate();
     hwRetry_.invalidate();
     hwRetryCount_ = 0;
-    gdiThrottle_.invalidate();
 #endif
+    gdiThrottle_.invalidate();
     timer_->start();
 }
 void AmbiLight::stop()

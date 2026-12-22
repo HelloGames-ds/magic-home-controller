@@ -1,5 +1,6 @@
 #include "CrashLog.h"
 
+#ifdef Q_OS_WIN
 #include <windows.h>
 #include <dbghelp.h>
 #include <shlobj.h>
@@ -123,10 +124,15 @@ LONG WINAPI crashHandler(EXCEPTION_POINTERS* info)
 }
 
 } // namespace
+#endif // Q_OS_WIN
+
+namespace elkmhc {
 
 void installCrashLog()
 {
+#ifdef Q_OS_WIN
     SetUnhandledExceptionFilter(crashHandler);
+#endif
 }
 
 } // namespace elkmhc

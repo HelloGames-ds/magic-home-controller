@@ -34,14 +34,18 @@ qt_standard_project_setup()
 # сразу, и пустая переменная молча убрала бы ресурс из сборки.
 # Иконку копируем рядом с app.rc и ссылаемся относительным путём: rc.exe не
 # понимает не-ASCII в пути и обрывает путь на «—» в имени папки проекта.
-configure_file(icon.ico "${CMAKE_CURRENT_BINARY_DIR}/icon.ico" COPYONLY)
-set(APP_ICON_PATH "icon.ico")
-set(APP_VERSION_RESOURCE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
-configure_file(app.rc.in "${APP_VERSION_RESOURCE}" @ONLY)
+if(WIN32)
+    configure_file(icon.ico "${CMAKE_CURRENT_BINARY_DIR}/icon.ico" COPYONLY)
+    set(APP_ICON_PATH "icon.ico")
+    set(APP_VERSION_RESOURCE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+    configure_file(app.rc.in "${APP_VERSION_RESOURCE}" @ONLY)
+    set(APP_PLATFORM_RESOURCES ${APP_VERSION_RESOURCE} icon.ico)
+else()
+    set(APP_PLATFORM_RESOURCES)
+endif()
 
 qt_add_executable(MagicHomeController WIN32
-    ${APP_VERSION_RESOURCE}
-    icon.ico
+    ${APP_PLATFORM_RESOURCES}
     src/main.cpp
     src/MainWindow.cpp
     src/MainWindow.h
