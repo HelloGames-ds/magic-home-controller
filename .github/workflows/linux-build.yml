@@ -44,7 +44,7 @@ jobs:
 
       - name: Deploy Qt runtime into package
         run: |
-          cmake --install build --prefix package
+          cmake --install build --prefix "$GITHUB_WORKSPACE/package"
           echo "--- package tree ---"
           find package -maxdepth 4 | sort | head -80
 
