@@ -149,12 +149,12 @@ private:
     QVector<QColor> zoneLast_;
     QVector<bool> zoneHasLast_;
     QSize zoneRasterSize_;
+    QElapsedTimer gdiThrottle_;
 
 #ifdef Q_OS_WIN
     std::unique_ptr<ScreenBackend> backend_;
     QElapsedTimer hwStill_;
     QElapsedTimer hwRetry_;
-    QElapsedTimer gdiThrottle_;
     int hwRetryCount_ = 0;
 #endif
 };
