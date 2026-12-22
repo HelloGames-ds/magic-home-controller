@@ -17,6 +17,7 @@ pkgbase = magic-home-controller
 	depends = dbus
 	makedepends = cmake
 	makedepends = ninja
+	options = !debug
 	source = magic-home-controller-1.2.4.tar.gz::https://github.com/HelloGames-ds/magic-home-controller/archive/b0edd92c6d53c03e6c5d70237aa277400cf7fe7d.tar.gz
 	source = magic-home-controller.desktop
 	source = magic-home-controller.png

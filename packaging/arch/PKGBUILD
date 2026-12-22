@@ -10,6 +10,7 @@ depends=('qt6-base' 'libxkbcommon-x11' 'libxcb' 'xcb-util-cursor'
          'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil'
          'xcb-util-wm' 'fontconfig' 'dbus')
 makedepends=('cmake' 'ninja')
+options=('!debug')
 # Тег v1.2.4 был поставлен до Linux-порта, поэтому пакет собирается из того же
 # коммита main, из которого собран Linux-архив релиза 1.2.4.
 _commit=b0edd92c6d53c03e6c5d70237aa277400cf7fe7d

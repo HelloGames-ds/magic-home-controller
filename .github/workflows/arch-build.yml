@@ -49,10 +49,10 @@ jobs:
               chown -R builder:builder /home/builder/pkg
               su builder -c "cd /home/builder/pkg && makepkg --noconfirm --skipchecksums"
               mkdir -p /workspace/dist-arch
-              cp /home/builder/pkg/magic-home-controller-*.pkg.tar.zst /workspace/dist-arch/
+              cp /home/builder/pkg/magic-home-controller-[0-9]*.pkg.tar.zst /workspace/dist-arch/
               ls -lh /workspace/dist-arch
-              bsdtar -tvf /workspace/dist-arch/*.pkg.tar.zst
-              pacman -Qip /workspace/dist-arch/*.pkg.tar.zst
+              bsdtar -tvf /workspace/dist-arch/magic-home-controller-[0-9]*.pkg.tar.zst
+              pacman -Qip /workspace/dist-arch/magic-home-controller-[0-9]*.pkg.tar.zst
               chown -R "$HOST_UID:$HOST_GID" /workspace/dist-arch
               rm -f /workspace/packaging/arch/magic-home-controller-*.tar.gz
             '
