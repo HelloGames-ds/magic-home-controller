@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QLibraryInfo>
+#include <QNetworkProxy>
 #include <QTranslator>
 
 #ifdef Q_OS_WIN
@@ -33,6 +34,11 @@ int main(int argc, char* argv[])
 #endif
 
     QApplication application(argc, argv);
+    // Контроллеры LED-лент живут в локальной сети (10.0.0.x, TCP/UDP), поэтому
+    // системный прокси Windows (Clash, V2Ray и т.п.) здесь только вредит:
+    // QTcpSocket брал HTTP-прокси из системы и падал с ошибкой
+    // «The proxy type is invalid for this operation». Ходим всегда напрямую.
+    QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
     QCoreApplication::setApplicationName(
         QString::fromLatin1(elkbledom::config::ApplicationName));
     QCoreApplication::setApplicationVersion(QStringLiteral(APP_VERSION));

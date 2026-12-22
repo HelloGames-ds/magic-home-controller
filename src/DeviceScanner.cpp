@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QHostAddress>
+#include <QNetworkProxy>
 #include <QNetworkInterface>
 #include <QTimer>
 #include <QUdpSocket>
@@ -48,6 +49,7 @@ DeviceScanner::DeviceScanner(QObject* parent)
     timeoutTimer_->setInterval(DiscoverTimeoutMs);
     connect(timeoutTimer_, &QTimer::timeout, this, &DeviceScanner::onTimeout);
     connect(socket_, &QUdpSocket::readyRead, this, &DeviceScanner::onDatagram);
+    socket_->setProxy(QNetworkProxy::NoProxy);
 }
 
 DeviceScanner::~DeviceScanner()
