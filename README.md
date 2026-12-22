@@ -133,6 +133,22 @@ The installer (~38 MB) includes the Qt libraries and MSVC Runtime, so nothing ne
 
 Package names can differ slightly between distribution releases. A system tray requires a StatusNotifier/AppIndicator host (for example `gnome-shell-extension-appindicator` on GNOME, or `libappindicator` support in KDE/XFCE).
 
+#### Arch Linux package
+
+Arch users can install the native package from the [**Releases**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest) page instead of the tarball:
+
+```bash
+sudo pacman -U magic-home-controller-<version>-1-x86_64.pkg.tar.zst
+```
+
+The package uses the system Qt 6 from the Arch repositories and installs `/usr/bin/magic-home-controller`, a `.desktop` entry, and the application icon. To build it from the PKGBUILD in this repository:
+
+```bash
+cd packaging/arch && makepkg -si
+```
+
+When preparing a new version, update `pkgver`, refresh `sha256sums` with `updpkgsums`, and regenerate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`.
+
 Linux limitations:
 
 - Ambilight backends DXGI, WGC, and GDI are Windows-only. On Linux Ambilight uses Qt screen capture (`QScreen::grabWindow`): it works on X11/XWayland; on pure Wayland the compositor may deny screen capture.

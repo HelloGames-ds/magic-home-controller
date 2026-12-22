@@ -134,6 +134,22 @@
 
 Имена пакетов могут немного отличаться в разных версиях дистрибутивов. Для значка в трее нужна поддержка StatusNotifier/AppIndicator (например, `gnome-shell-extension-appindicator` в GNOME или поддержка `libappindicator` в KDE/XFCE).
 
+#### Пакет для Arch Linux
+
+Пользователи Arch могут установить нативный пакет со страницы [**Releases**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest) вместо tar.gz:
+
+```bash
+sudo pacman -U magic-home-controller-<версия>-1-x86_64.pkg.tar.zst
+```
+
+Пакет использует системный Qt 6 из репозиториев Arch и устанавливает `/usr/bin/magic-home-controller`, ярлык `.desktop` и иконку приложения. Сборка из PKGBUILD в этом репозитории:
+
+```bash
+cd packaging/arch && makepkg -si
+```
+
+При подготовке новой версии обновите `pkgver`, пересчитайте `sha256sums` командой `updpkgsums` и перегенерируйте `.SRCINFO` командой `makepkg --printsrcinfo > .SRCINFO`.
+
 Ограничения Linux-версии:
 
 - Бэкенды Ambilight DXGI, WGC и GDI работают только в Windows. В Linux Ambilight использует захват экрана средствами Qt (`QScreen::grabWindow`): он работает в X11/XWayland; в чистом Wayland композитор может запретить захват экрана.

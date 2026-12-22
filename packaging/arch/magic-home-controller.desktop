@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Magic Home Controller
+Comment=Control Magic Home LED controllers with effects and Ambilight
+Exec=magic-home-controller
+Icon=magic-home-controller
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=LED;Magic Home;Ambilight;RGB;
+StartupNotify=false

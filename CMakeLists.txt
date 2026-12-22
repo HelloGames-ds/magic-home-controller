@@ -144,9 +144,14 @@ install(TARGETS MagicHomeController
     RUNTIME DESTINATION .
 )
 
-qt_generate_deploy_app_script(
-    TARGET MagicHomeController
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
-)
-install(SCRIPT ${deploy_script})
+# Системные пакеты (например, Arch PKGBUILD) используют Qt из репозитория
+# дистрибутива и отключают развёртывание библиотек рядом с бинарником.
+option(MHC_DEPLOY_QT "Deploy the Qt runtime with the install target" ON)
+if(MHC_DEPLOY_QT)
+    qt_generate_deploy_app_script(
+        TARGET MagicHomeController
+        OUTPUT_SCRIPT deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${deploy_script})
+endif()

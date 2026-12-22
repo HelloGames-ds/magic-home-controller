@@ -1,0 +1,72 @@
+name: Arch package
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Пакет для pacman собирается в чистом Arch-контейнере: дистрибутив даёт
+      # свой Qt 6.8+ и системные библиотеки, поэтому в пакет попадает только
+      # сам бинарник, .desktop и иконка (без бандла Qt из tar.gz).
+      - name: Build package in Arch Linux container
+        run: |
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            archlinux:latest bash -euo pipefail -c '
+              pacman -Syu --noconfirm --needed base-devel cmake ninja git \
+                qt6-base libxkbcommon-x11 libxcb xcb-util-cursor xcb-util-image \
+                xcb-util-keysyms xcb-util-renderutil xcb-util-wm fontconfig dbus
+              useradd -m builder
+              cp -r /workspace/packaging/arch /home/builder/pkg
+              chown -R builder:builder /home/builder/pkg
+              su builder -c "cd /home/builder/pkg && makepkg --noconfirm"
+              mkdir -p /workspace/dist-arch
+              cp /home/builder/pkg/magic-home-controller-*.pkg.tar.zst /workspace/dist-arch/
+              ls -lh /workspace/dist-arch
+              bsdtar -tvf /workspace/dist-arch/*.pkg.tar.zst
+              pacman -Qip /workspace/dist-arch/*.pkg.tar.zst
+              chown -R "$HOST_UID:$HOST_GID" /workspace/dist-arch
+            '
+
+      - name: Show checksums
+        run: |
+          sha256sum dist-arch/*.pkg.tar.zst
+
+      - name: Attest Arch package
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist-arch/*.pkg.tar.zst
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Magic-Home-Controller-arch-x64
+          path: dist-arch/*.pkg.tar.zst
+
+      - name: Upload package to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 40); do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then break; fi
+            echo "waiting for release $GITHUB_REF_NAME..."
+            sleep 10
+          done
+          gh release upload "$GITHUB_REF_NAME" dist-arch/*.pkg.tar.zst --clobber

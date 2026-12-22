@@ -1,0 +1,32 @@
+# Maintainer: HelloGames-ds <HelloGames-ds@users.noreply.github.com>
+pkgname=magic-home-controller
+pkgver=1.2.4
+pkgrel=1
+pkgdesc="Control Magic Home LED controllers with effects and Ambilight"
+arch=('x86_64')
+url="https://github.com/HelloGames-ds/magic-home-controller"
+license=('MIT')
+depends=('qt6-base' 'libxkbcommon-x11' 'libxcb' 'xcb-util-cursor'
+         'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil'
+         'xcb-util-wm' 'fontconfig' 'dbus')
+makedepends=('cmake' 'ninja')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "magic-home-controller.desktop"
+        "magic-home-controller.png")
+sha256sums=('4d8c44e76d49edb98a3586e51e1a42f54fb0058c2563fe276728a2590f2813b9'
+            'da4ab0c7cf68e65cfe43db50e3d0a502432c59e821b32d6a90ea0f52638483ef'
+            'e84bf9915d41a62acacf2a32d30237e896bd96c492d219fda85642069b14cbae')
+
+build() {
+  cmake -S "$pkgname-$pkgver" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DMHC_DEPLOY_QT=OFF
+  cmake --build build --parallel
+}
+
+package() {
+  install -Dm755 "build/Magic-Home-Controller" "$pkgdir/usr/bin/magic-home-controller"
+  install -Dm644 "magic-home-controller.desktop" "$pkgdir/usr/share/applications/magic-home-controller.desktop"
+  install -Dm644 "magic-home-controller.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/magic-home-controller.png"
+}
