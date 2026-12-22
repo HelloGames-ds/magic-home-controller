@@ -5,7 +5,7 @@
 AppId={{D91DC516-9175-4D87-9AB2-D42315583581}
 AppName=Magic Home Controller
 #ifndef AppVersion
-  #define AppVersion 1.1
+  #define AppVersion 1.2.4
 #endif
 AppVersion={#AppVersion}
 AppPublisher=Magic Home Controller contributors
