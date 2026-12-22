@@ -112,28 +112,22 @@ The installer (~38 MB) includes the Qt libraries and MSVC Runtime, so nothing ne
 
    Debian / Ubuntu:
    ```bash
-   sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
-     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
-     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+   sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
    ```
 
    Fedora:
    ```bash
-   sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon libxkbcommon-x11 fontconfig dbus-libs \
-     xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
+   sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon libxkbcommon-x11 fontconfig dbus-libs xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
    ```
 
    Arch Linux:
    ```bash
-   sudo pacman -S --needed mesa libxkbcommon libxkbcommon-x11 fontconfig dbus \
-     xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
+   sudo pacman -S --needed mesa libxkbcommon libxkbcommon-x11 fontconfig dbus xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
    ```
 
    openSUSE:
    ```bash
-   sudo zypper install -y libGL1 libEGL1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
-     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
-     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+   sudo zypper install -y libGL1 libEGL1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
    ```
 4. Run `./Magic-Home-Controller`.
 
@@ -204,43 +198,28 @@ Install the build dependencies with your distribution's package manager. The com
 Debian / Ubuntu:
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev \
-  libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor-dev \
-  libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-render-util0-dev \
-  libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev \
-  libxcb-randr0-dev libxcb-render0-dev libxcb-shm0-dev libxcb-sync1-dev \
-  libfontconfig1-dev libdbus-1-dev
+sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-render-util0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev libxcb-randr0-dev libxcb-render0-dev libxcb-shm0-dev libxcb-sync1-dev libfontconfig1-dev libdbus-1-dev
 ```
 
 Fedora:
 ```bash
-sudo dnf install -y gcc-c++ cmake ninja-build qt6-qtbase-devel \
-  mesa-libGL-devel libxkbcommon-devel libxkbcommon-x11-devel \
-  xcb-util-cursor-devel xcb-util-wm-devel xcb-util-image-devel \
-  xcb-util-keysyms-devel xcb-util-renderutil-devel libxcb-devel \
-  fontconfig-devel dbus-devel
+sudo dnf install -y gcc-c++ cmake ninja-build qt6-qtbase-devel mesa-libGL-devel libxkbcommon-devel libxkbcommon-x11-devel xcb-util-cursor-devel xcb-util-wm-devel xcb-util-image-devel xcb-util-keysyms-devel xcb-util-renderutil-devel libxcb-devel fontconfig-devel dbus-devel
 ```
 
 Arch Linux:
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base \
-  mesa libxkbcommon libxkbcommon-x11 xcb-util-cursor xcb-util-wm \
-  xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb fontconfig dbus
+sudo pacman -S --needed base-devel cmake ninja qt6-base mesa libxkbcommon libxkbcommon-x11 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb fontconfig dbus
 ```
 
 openSUSE:
 ```bash
-sudo zypper install -y gcc-c++ cmake ninja qt6-base-devel Mesa-libGL-devel \
-  libxkbcommon-devel libxkbcommon-x11-devel xcb-util-cursor-devel \
-  xcb-util-wm-devel xcb-util-image-devel xcb-util-keysyms-devel \
-  xcb-util-renderutil-devel libxcb-devel fontconfig-devel dbus-1-devel
+sudo zypper install -y gcc-c++ cmake ninja qt6-base-devel Mesa-libGL-devel libxkbcommon-devel libxkbcommon-x11-devel xcb-util-cursor-devel xcb-util-wm-devel xcb-util-image-devel xcb-util-keysyms-devel xcb-util-renderutil-devel libxcb-devel fontconfig-devel dbus-1-devel
 ```
 
 Then configure, build, deploy, and run:
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
 cmake --build build --parallel
 cmake --install build --prefix "$PWD/package"
 ./package/Magic-Home-Controller
