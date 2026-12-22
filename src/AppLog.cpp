@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QStandardPaths>
 #include <QTextStream>
 
 #include <atomic>
@@ -31,7 +32,10 @@ void ensureFileLocked()
     }
     fileInitializationAttempted = true;
 
-    const QString appData = qEnvironmentVariable("APPDATA");
+    QString appData = qEnvironmentVariable("APPDATA");
+    if (appData.isEmpty()) {
+        appData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    }
     if (appData.isEmpty()) {
         return;
     }

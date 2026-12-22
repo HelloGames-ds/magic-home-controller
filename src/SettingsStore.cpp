@@ -115,7 +115,7 @@ QString SettingsStore::configFilePath()
 {
     QString appData = qEnvironmentVariable("APPDATA");
     if (appData.isEmpty()) {
-        appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        appData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     }
     const QString directory = QDir(appData).filePath(QString::fromLatin1(AppName));
     QDir().mkpath(directory);
