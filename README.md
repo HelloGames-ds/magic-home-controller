@@ -92,6 +92,8 @@ so they survive a restart.
 
 ## Installation
 
+### Windows
+
 1. Open the [**Releases**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest) page.
 2. [**Download the latest version**](https://github.com/HelloGames-ds/magic-home-controller/releases/latest) — the `Magic-Home-Controller-Setup-<version>-x64.exe` installer.
 3. Run the installer and accept the Windows UAC prompt.
@@ -106,21 +108,42 @@ The installer (~38 MB) includes the Qt libraries and MSVC Runtime, so nothing ne
    ```bash
    mkdir magic-home-controller && tar -xzf Magic-Home-Controller-<version>-linux-x64.tar.gz -C magic-home-controller
    ```
-3. Install the runtime libraries (Debian/Ubuntu):
+3. Install the runtime libraries with your distribution's package manager. The bundle already contains Qt, but it relies on the system X11/XCB, OpenGL, fontconfig, and D-Bus libraries. The Linux build needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch Linux, openSUSE Tumbleweed).
+
+   Debian / Ubuntu:
    ```bash
    sudo apt-get install -y libgl1 libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
      libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
      libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
    ```
+
+   Fedora:
+   ```bash
+   sudo dnf install -y mesa-libGL mesa-libEGL libxkbcommon libxkbcommon-x11 fontconfig dbus-libs \
+     xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
+   ```
+
+   Arch Linux:
+   ```bash
+   sudo pacman -S --needed mesa libxkbcommon libxkbcommon-x11 fontconfig dbus \
+     xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb
+   ```
+
+   openSUSE:
+   ```bash
+   sudo zypper install -y libGL1 libEGL1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 \
+     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 \
+     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+   ```
 4. Run `./Magic-Home-Controller`.
 
-The Linux bundle ships Qt libraries and plugins; the system packages above are the X11/XCB, OpenGL, fontconfig, and D-Bus libraries they rely on. A system tray requires a StatusNotifier/AppIndicator host (for example `gnome-shell-extension-appindicator` on GNOME or `libappindicator` support in KDE/XFCE).
+Package names can differ slightly between distribution releases. A system tray requires a StatusNotifier/AppIndicator host (for example `gnome-shell-extension-appindicator` on GNOME, or `libappindicator` support in KDE/XFCE).
 
 Linux limitations:
 
 - Ambilight backends DXGI, WGC, and GDI are Windows-only. On Linux Ambilight uses Qt screen capture (`QScreen::grabWindow`): it works on X11/XWayland; on pure Wayland the compositor may deny screen capture.
 - Windows startup (registry `Run` key) is not available; add the binary to your desktop environment's autostart instead.
-- The installer, crash minidumps, and portable Windows paths do not apply; settings and logs live in `~/.local/share/Magic Home Controller` (or `$XDG_DATA_HOME/Magic Home Controller`).
+- The Windows installer, `crash.log` minidumps, and `%APPDATA%` paths do not apply; settings and logs live in `~/.local/share/Magic Home Controller` (or `$XDG_DATA_HOME/Magic Home Controller`).
 
 ---
 
@@ -162,7 +185,7 @@ The result is written to `dist-cpp\`.
 Build the Windows installer:
 
 ```bat
-build-installer.cmd 1.2
+build-installer.cmd 1.2.4
 ```
 
 The installer is written to `installer-output\Magic-Home-Controller-Setup-<version>-x64.exe`.
@@ -173,20 +196,49 @@ Required tools (C++17):
 
 - CMake 3.21+ and Ninja
 - A C++17 compiler (GCC 11+ or Clang 14+)
-- Qt 6.8 or newer with the Widgets and Network modules (official Qt Online Installer, `aqtinstall`, or a distribution whose `qt6-base-dev` is 6.8+)
+- Qt 6.8 or newer with the Widgets and Network modules (official Qt Online Installer, `aqtinstall`, or a distribution whose Qt is 6.8+)
 - XCB/OpenGL development headers
 
-Install Qt 6.8+ (for example with `aqtinstall`: `pip install aqtinstall && aqt install-qt linux desktop 6.8.3 linux_gcc_64 -m qtbase`) and the system development packages:
+Install the build dependencies with your distribution's package manager. The commands below also install the distribution's Qt 6 development package; if it is older than 6.8, install Qt 6.8+ separately (for example `pip install aqtinstall && aqt install-qt linux desktop 6.8.3 linux_gcc_64 -m qtbase`) and point CMake at it with `-DCMAKE_PREFIX_PATH`.
 
+Debian / Ubuntu:
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build \
+sudo apt-get install -y build-essential cmake ninja-build qt6-base-dev \
   libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-cursor-dev \
   libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-render-util0-dev \
   libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev \
   libxcb-randr0-dev libxcb-render0-dev libxcb-shm0-dev libxcb-sync1-dev \
   libfontconfig1-dev libdbus-1-dev
+```
 
+Fedora:
+```bash
+sudo dnf install -y gcc-c++ cmake ninja-build qt6-qtbase-devel \
+  mesa-libGL-devel libxkbcommon-devel libxkbcommon-x11-devel \
+  xcb-util-cursor-devel xcb-util-wm-devel xcb-util-image-devel \
+  xcb-util-keysyms-devel xcb-util-renderutil-devel libxcb-devel \
+  fontconfig-devel dbus-devel
+```
+
+Arch Linux:
+```bash
+sudo pacman -S --needed base-devel cmake ninja qt6-base \
+  mesa libxkbcommon libxkbcommon-x11 xcb-util-cursor xcb-util-wm \
+  xcb-util-image xcb-util-keysyms xcb-util-renderutil libxcb fontconfig dbus
+```
+
+openSUSE:
+```bash
+sudo zypper install -y gcc-c++ cmake ninja qt6-base-devel Mesa-libGL-devel \
+  libxkbcommon-devel libxkbcommon-x11-devel xcb-util-cursor-devel \
+  xcb-util-wm-devel xcb-util-image-devel xcb-util-keysyms-devel \
+  xcb-util-renderutil-devel libxcb-devel fontconfig-devel dbus-1-devel
+```
+
+Then configure, build, deploy, and run:
+
+```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$HOME/Qt/6.8.3/gcc_64"
 cmake --build build --parallel
@@ -206,18 +258,22 @@ The repository's GitHub Actions workflow (`.github/workflows/linux-build.yml`) d
 
 ## Settings and logs
 
-Settings and logs are stored per user:
+Settings and logs are stored per user, outside the installation directory.
 
-- Windows: `%APPDATA%\Magic Home Controller`
-- Linux: `$XDG_DATA_HOME/Magic Home Controller` (default `~/.local/share/Magic Home Controller`)
+### Windows
 
-Files:
+`%APPDATA%\Magic Home Controller`:
 
 - `config.ini` — settings
 - `last.log` — diagnostic log
-- `crash.log` — crash reports with a symbolised call stack (Windows only, written only when the application crashes)
+- `crash.log` — crash reports with a symbolised call stack (written only when the application crashes)
 
-These are per-user and not stored in the installation directory.
+### Linux
+
+`$XDG_DATA_HOME/Magic Home Controller` (default `~/.local/share/Magic Home Controller`):
+
+- `config.ini` — settings
+- `last.log` — diagnostic log
 
 ---
 
