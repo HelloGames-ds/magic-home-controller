@@ -154,6 +154,8 @@ private:
     std::unique_ptr<ScreenBackend> backend_;
     QElapsedTimer hwStill_;
     QElapsedTimer hwRetry_;
+    QElapsedTimer gdiThrottle_;
+    int hwRetryCount_ = 0;
 #endif
 };
 
